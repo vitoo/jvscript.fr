@@ -22,6 +22,7 @@ class ScriptController extends Controller
     // _TODO : Event create / update : move code
 
     protected $model;
+
     protected $modelName;
 
     public function __construct()

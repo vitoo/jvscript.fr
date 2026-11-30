@@ -10,6 +10,7 @@ use Illuminate\Support\ServiceProvider;
 class AppServiceProvider extends ServiceProvider
 {
     protected $lib;
+
     /**
      * Register any application services.
      */

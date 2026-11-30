@@ -9,7 +9,6 @@ use App\Model\Skin;
 use App\Notifications\ScriptComment;
 use Auth;
 use Illuminate\Http\Request;
-use Validator;
 use View;
 
 class CommentController extends Controller
@@ -57,7 +56,7 @@ class CommentController extends Controller
                 ];
             }
 
-            return redirect(route("$item.show", $slug) . '#comments')->withErrors(['comment' => "Veuillez attendre $this->min_time_comment secondes entre chaque commentaire svp."]);
+            return redirect(route("$item.show", $slug).'#comments')->withErrors(['comment' => "Veuillez attendre $this->min_time_comment secondes entre chaque commentaire svp."]);
         }
 
         $comment = $request->input('comment');
@@ -74,7 +73,7 @@ class CommentController extends Controller
             ];
         }
 
-        return redirect(route("$item.show", $slug) . '#comments');
+        return redirect(route("$item.show", $slug).'#comments');
     }
 
     /**
@@ -98,6 +97,6 @@ class CommentController extends Controller
             ];
         }
 
-        return redirect(route("$item.show", $slug) . '#comments');
+        return redirect(route("$item.show", $slug).'#comments');
     }
 }

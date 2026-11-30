@@ -15,9 +15,10 @@ class Controller extends BaseController
         ValidatesRequests;
 
     protected $lib;
+
     protected $discord_url;
+
     protected $min_time_comment;
-    
 
     /**
      * Create a new controller instance.

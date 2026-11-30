@@ -53,9 +53,9 @@ class LoginController extends Controller
     public function showLoginForm()
     {
         // Initialiser la redirection uniquement si elle n'existe pas
-        if (!session()->has('redir')) {
+        if (! session()->has('redir')) {
             $previous = url()->previous();
-            if (!str_contains($previous, '/login')) {
+            if (! str_contains($previous, '/login')) {
                 session(['redir' => $previous]);
             }
         }
@@ -75,8 +75,6 @@ class LoginController extends Controller
 
     /**
      * Redirect the user to the GitHub authentication page.
-     *
-     * @return \Symfony\Component\HttpFoundation\RedirectResponse
      */
     public function redirectToProvider(): \Symfony\Component\HttpFoundation\RedirectResponse
     {
@@ -85,8 +83,6 @@ class LoginController extends Controller
 
     /**
      * Obtain the user information from GitHub.
-     *
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function handleProviderCallback(): \Illuminate\Http\RedirectResponse
     {
