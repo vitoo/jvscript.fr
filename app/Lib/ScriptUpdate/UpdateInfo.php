@@ -16,6 +16,8 @@ class UpdateInfo
      * @param  string|null  $contentHash  sha256 du fichier .user.js, quand on l'a téléchargé
      * @param  Carbon|null  $lastModified  en-tête Last-Modified du fichier, quand le serveur en donne un
      * @param  string[]  $errors
+     * @param  bool  $transient  au moins une erreur vient d'une panne probablement passagère (réseau, 5xx, 429) :
+     *                           ça vaut le coup de réessayer bientôt
      */
     public function __construct(
         public readonly string $source,
@@ -24,6 +26,7 @@ class UpdateInfo
         public readonly ?string $contentHash = null,
         public readonly ?Carbon $lastModified = null,
         public readonly array $errors = [],
+        public readonly bool $transient = false,
     ) {}
 
     /**

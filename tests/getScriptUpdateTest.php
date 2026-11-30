@@ -9,6 +9,8 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Mockery;
 
 class getScriptUpdateTest extends BrowserKitTestCase
 {
@@ -199,6 +201,55 @@ class getScriptUpdateTest extends BrowserKitTestCase
         $script->refresh();
         $this->assertSame('1.0', $script->version);
         $this->assertTrue($script->updated_at->gt(now()->subMinute()));
+    }
+
+    public function test_une_panne_passagere_est_reessayee_au_passage_suivant_et_alerte_au_3e_echec()
+    {
+        $script = $this->createScript('codeberg-en-panne', 'https://example.com/lent.user.js', ['version' => '1.0']);
+        Http::fake(['example.com/*' => Http::response('', 503)]);
+        $daily = Mockery::spy();
+        $slack = Mockery::spy();
+        Log::shouldReceive('channel')->with('daily')->andReturn($daily);
+        Log::shouldReceive('driver')->andReturn($slack);
+
+        // 2 premiers échecs : log fichier seulement, et le script reste en tête de file
+        $this->artisan('get-script-update');
+        $this->artisan('get-script-update');
+        $this->assertTrue($script->fresh()->updated_at->lt(now()->subDay()));
+        $daily->shouldHaveReceived('warning')->twice();
+        $slack->shouldNotHaveReceived('warning');
+
+        // 3e échec : alerte, et on repasse au rythme quotidien
+        $this->artisan('get-script-update');
+        $slack->shouldHaveReceived('warning')->once()->with(Mockery::pattern('/codeberg-en-panne \\(3 échec/'));
+        $this->assertTrue($script->fresh()->updated_at->gt(now()->subMinute()));
+    }
+
+    public function test_un_404_attend_le_lendemain_et_un_succes_remet_le_compteur_a_zero()
+    {
+        $script = $this->createScript('404-passager', 'https://example.com/a.user.js', ['version' => '1.0']);
+        Http::fake(['example.com/*' => Http::sequence()
+            ->push('', 404)
+            ->push('', 404)
+            ->push($this->userscript('1.0'))
+            ->push('', 404)
+            ->push('', 404)
+            ->push('', 404)]);
+        $daily = Mockery::spy();
+        $slack = Mockery::spy();
+        Log::shouldReceive('channel')->with('daily')->andReturn($daily);
+        Log::shouldReceive('driver')->andReturn($slack);
+
+        foreach (range(1, 5) as $i) {
+            $this->artisan('get-script-update', ['--slug' => '404-passager']);
+            // erreur non passagère : marqué vérifié, réessayé dans 24h
+            $this->assertTrue($script->fresh()->updated_at->gt(now()->subMinute()));
+        }
+        // 404, 404, succès, 404, 404 : jamais 3 échecs de suite
+        $slack->shouldNotHaveReceived('warning');
+
+        $this->artisan('get-script-update', ['--slug' => '404-passager']);
+        $slack->shouldHaveReceived('warning')->once();
     }
 
     public function test_dry_run_n_enregistre_rien()

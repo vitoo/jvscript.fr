@@ -83,6 +83,7 @@ class ScriptUpdateChecker
             version: $file->version,
             contentHash: $file->contentHash,
             errors: $date ? $file->errors : ["github API {$response->status()} pour $owner/$repo/$path", ...$file->errors],
+            transient: (! $date && self::isTransient($response)) || $file->transient,
         );
     }
 
@@ -110,6 +111,7 @@ class ScriptUpdateChecker
             version: $file->version,
             contentHash: $file->contentHash,
             errors: $date ? $file->errors : ["github API {$response->status()} pour le gist $id", ...$file->errors],
+            transient: (! $date && self::isTransient($response)) || $file->transient,
         );
     }
 
@@ -158,6 +160,7 @@ class ScriptUpdateChecker
             version: $file->version,
             contentHash: $file->contentHash,
             errors: $date ? $file->errors : ["codeberg API {$response->status()} pour $owner/$repo/$path", ...$file->errors],
+            transient: (! $date && self::isTransient($response)) || $file->transient,
         );
     }
 
@@ -171,6 +174,7 @@ class ScriptUpdateChecker
             date: $date ? Carbon::parse($date) : null,
             version: $response->successful() ? $response->json('version') : null,
             errors: $date ? [] : ["greasyfork API {$response->status()} pour le script $id"],
+            transient: ! $date && self::isTransient($response),
         );
     }
 
@@ -193,6 +197,7 @@ class ScriptUpdateChecker
             date: $date,
             version: $version,
             errors: $date ? [] : ["openuserjs : date introuvable pour $author/$name"],
+            transient: ! $date && self::isTransient($page),
         );
     }
 
@@ -204,11 +209,11 @@ class ScriptUpdateChecker
         try {
             $response = $this->http()->get($url);
         } catch (ConnectionException) {
-            return new UpdateInfo(source: $source, errors: ["fichier injoignable : $url"]);
+            return new UpdateInfo(source: $source, errors: ["fichier injoignable : $url"], transient: true);
         }
 
         if (! $response->successful()) {
-            return new UpdateInfo(source: $source, errors: ["fichier {$response->status()} : $url"]);
+            return new UpdateInfo(source: $source, errors: ["fichier {$response->status()} : $url"], transient: self::isTransient($response));
         }
 
         $content = $response->body();
@@ -234,6 +239,14 @@ class ScriptUpdateChecker
         } catch (\Exception) {
             return null;
         }
+    }
+
+    /**
+     * Erreur serveur ou trop de requêtes : l'hébergeur a un souci passager, le fichier existe sans doute toujours.
+     */
+    private static function isTransient(Response $response): bool
+    {
+        return $response->serverError() || $response->status() === 429;
     }
 
     private function http(): PendingRequest
