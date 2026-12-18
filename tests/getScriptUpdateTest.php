@@ -252,6 +252,28 @@ class getScriptUpdateTest extends BrowserKitTestCase
         $slack->shouldHaveReceived('warning')->once();
     }
 
+    public function test_greasyfork_restreint_se_rabat_sur_le_fichier()
+    {
+        $script = $this->createScript('gf-restreint', 'https://update.greasyfork.org/scripts/574971/JVCash.user.js', [
+            'version' => '3.4',
+            'last_update' => '2026-04-22 19:46:55',
+        ]);
+        Http::fake([
+            'api.greasyfork.org/*' => Http::response('', 404),
+            'update.greasyfork.org/scripts/574971.user.js' => Http::response($this->userscript('3.5'), 200, ['Last-Modified' => now()->subDay()->toRfc7231String()]),
+        ]);
+        $daily = Mockery::spy();
+        Log::shouldReceive('channel')->with('daily')->andReturn($daily);
+
+        $this->artisan('get-script-update', ['--slug' => 'gf-restreint']);
+
+        $script->refresh();
+        $this->assertSame('3.5', $script->version);
+        $this->assertNotNull($script->content_hash);
+        // pas d'erreur : le 404 de l'API est géré
+        $daily->shouldNotHaveReceived('warning');
+    }
+
     public function test_dry_run_n_enregistre_rien()
     {
         $script = $this->createScript('dry', 'https://example.com/dry.user.js', ['version' => '1.0']);

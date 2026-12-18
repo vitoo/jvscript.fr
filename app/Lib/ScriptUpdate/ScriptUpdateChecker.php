@@ -167,6 +167,13 @@ class ScriptUpdateChecker
     private function fromGreasyfork(string $id): UpdateInfo
     {
         $response = $this->http()->get("https://api.greasyfork.org/scripts/$id.json");
+
+        // script restreint (« plus disponible anonymement ») ou retiré de l'index : l'API répond 404, mais
+        // update.greasyfork.org sert souvent encore le fichier. On le traite alors comme un simple fichier.
+        if ($response->status() === 404) {
+            return $this->fromFile("https://update.greasyfork.org/scripts/$id.user.js", 'greasyfork');
+        }
+
         $date = $response->successful() ? $response->json('code_updated_at') : null;
 
         return new UpdateInfo(
